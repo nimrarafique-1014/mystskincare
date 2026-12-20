@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../lib/rateLimit.js";
 import { prisma } from "../lib/prisma.js";
 import {
   clearSessionCookie,
@@ -15,7 +15,7 @@ import {
 
 export const authRouter = Router();
 
-const loginLimiter = rateLimit({
+const loginLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 8,
   standardHeaders: "draft-8",

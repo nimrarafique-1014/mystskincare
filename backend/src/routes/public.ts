@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Router } from "express";
 import multer from "multer";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../lib/rateLimit.js";
 import { prisma } from "../lib/prisma.js";
 import {
   getLiveStoreSettings,
@@ -44,7 +44,7 @@ const receiptUpload = multer({
   },
 });
 
-const receiptUploadLimiter = rateLimit({
+const receiptUploadLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 20,
   standardHeaders: "draft-8",
@@ -52,7 +52,7 @@ const receiptUploadLimiter = rateLimit({
   message: { error: "Too many receipt uploads. Please wait a few minutes and try again." },
 });
 
-const orderCreateLimiter = rateLimit({
+const orderCreateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 25,
   standardHeaders: "draft-8",
@@ -60,7 +60,7 @@ const orderCreateLimiter = rateLimit({
   message: { error: "Too many order attempts. Please wait a few minutes and try again." },
 });
 
-const subscriberLimiter = rateLimit({
+const subscriberLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 15,
   standardHeaders: "draft-8",

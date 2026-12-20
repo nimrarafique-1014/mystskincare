@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import nodemailer from "nodemailer";
+import { createTransport } from "nodemailer";
 import { getSiteUrl } from "../lib/config.js";
 import { getLiveStoreSettings } from "../lib/serialize.js";
 import {
@@ -83,7 +83,7 @@ function createTransporter() {
   const port = Number(process.env.SMTP_PORT ?? "587");
   const secure = process.env.SMTP_SECURE === "true" || port === 465;
 
-  return nodemailer.createTransport({
+  return createTransport({
     host: process.env.SMTP_HOST?.trim(),
     port,
     secure,
