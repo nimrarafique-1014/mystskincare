@@ -8,6 +8,7 @@ import {
   SESSION_COOKIE_NAME,
   setSessionCookie,
   signSessionToken,
+  timingSafeEqualStrings,
   verifyPassword,
   verifySessionToken,
   type AuthenticatedRequest,
@@ -17,7 +18,7 @@ export const authRouter = Router();
 
 const loginLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  limit: 8,
+  limit: 15,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many login attempts. Please wait 15 minutes and try again." },
@@ -33,8 +34,39 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
       return;
     }
 
-    const admin = await prisma.adminUser.findUnique({ where: { email } });
-    if (!admin || !verifyPassword(password, admin.passwordHash)) {
+    const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
+    const envPassword = process.env.ADMIN_PASSWORD ?? "";
+    const envName = process.env.ADMIN_NAME?.trim() || "MYST Admin";
+    const matchesEnvCreds =
+      Boolean(envEmail) &&
+      Boolean(envPassword) &&
+      email === envEmail &&
+      timingSafeEqualStrings(password, envPassword);
+
+    let admin = await prisma.adminUser.findUnique({ where: { email } });
+
+    if (matchesEnvCreds) {
+      if (!admin) {
+        admin = await prisma.adminUser.create({
+          data: {
+            email: envEmail,
+            name: envName,
+            passwordHash: hashPassword(envPassword),
+            role: "ADMIN",
+          },
+        });
+      } else if (!verifyPassword(password, admin.passwordHash)) {
+        admin = await prisma.adminUser.update({
+          where: { id: admin.id },
+          data: {
+            name: envName,
+            passwordHash: hashPassword(envPassword),
+          },
+        });
+      }
+    }
+
+    if (!admin || (!matchesEnvCreds && !verifyPassword(password, admin.passwordHash))) {
       res.status(401).json({ error: "Invalid email or password" });
       return;
     }
