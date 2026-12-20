@@ -2,12 +2,18 @@ import "dotenv/config";
 import path from "node:path";
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
+import * as helmetModule from "helmet";
 import cookieParser from "cookie-parser";
 import { getAllowedOrigins, getSiteUrl, isProduction } from "./lib/config.js";
 import { publicRouter } from "./routes/public.js";
 import { authRouter } from "./routes/auth.js";
 import { adminRouter } from "./routes/admin.js";
+
+const helmet = (
+  typeof (helmetModule as unknown) === "function"
+    ? (helmetModule as unknown)
+    : (helmetModule as unknown as { default: typeof helmetModule.default }).default
+) as typeof helmetModule.default;
 
 const app = express();
 const PORT = Number(process.env.PORT ?? "4000");
