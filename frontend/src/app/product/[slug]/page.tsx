@@ -6,7 +6,9 @@ import { ProductDetailGallery } from "@/components/ProductDetailGallery";
 import { ProductDetailActions } from "@/components/ProductDetailActions";
 import { RelatedProductsSection } from "@/components/RelatedProductsSection";
 
-export const dynamic = "force-dynamic";
+import { getSiteUrl } from "@/lib/site";
+
+export const revalidate = 60;
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -18,9 +20,18 @@ export async function generateMetadata({
   const { slug } = await params;
   const { product } = await fetchProductBySlug(slug);
   if (!product) return { title: "Shop" };
+  const canonical = `/product/${product.id}`;
+  const ogImg = product.image ?? product.cutoutImage ?? "/images/hero.jpg";
   return {
     title: product.name,
     description: product.desc,
+    alternates: { canonical },
+    openGraph: {
+      url: canonical,
+      title: `${product.name} · MYST Skin Care`,
+      description: product.desc,
+      images: [ogImg],
+    },
   };
 }
 
@@ -36,14 +47,22 @@ export default async function ProductPage({ params }: ProductPageProps) {
     product.was && product.was > product.price ? product.was - product.price : 0;
   const isAvailable = product.inStock !== false;
 
+  const siteUrl = getSiteUrl();
+  const absProductImage = product.image
+    ? product.image.startsWith("http")
+      ? product.image
+      : `${siteUrl}${product.image}`
+    : `${siteUrl}/images/hero.jpg`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     description: product.desc,
-    image: product.image,
+    image: absProductImage,
+    url: `${siteUrl}/product/${product.id}`,
     offers: {
       "@type": "Offer",
+      url: `${siteUrl}/product/${product.id}`,
       priceCurrency: "PKR",
       price: product.price,
       availability: isAvailable

@@ -11,6 +11,7 @@ export function ConfirmationClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryOrder = searchParams.get("order");
+  const queryToken = searchParams.get("token") ?? undefined;
   const [order, setOrder] = useState<OrderConfirmation | null>(null);
   const [checked, setChecked] = useState(false);
 
@@ -20,7 +21,7 @@ export function ConfirmationClient() {
     async function load() {
       if (queryOrder) {
         try {
-          const res = await getOrderConfirmation(queryOrder);
+          const res = await getOrderConfirmation(queryOrder, queryToken);
           if (active) {
             setOrder(res.order);
             setChecked(true);
@@ -49,7 +50,7 @@ export function ConfirmationClient() {
     return () => {
       active = false;
     };
-  }, [queryOrder, router]);
+  }, [queryOrder, queryToken, router]);
 
   if (!checked || !order) {
     return <div className="w" style={{ minHeight: 360 }} />;

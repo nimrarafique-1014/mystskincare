@@ -173,7 +173,8 @@ input.i,textarea.i{width:100%;padding:13px;border:1px solid var(--line);backgrou
 .pay-grid small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
 .pay-copy-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pay-copy-row span{min-width:0;overflow-wrap:anywhere}
-.pay-copy{padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#faf8f4;font-size:11px;cursor:pointer;color:var(--olive);font-weight:500}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pay-copy{padding:8px 14px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:#faf8f4;font-size:11.5px;cursor:pointer;color:var(--olive);font-weight:500;display:inline-flex;align-items:center;justify-content:center}
 .pay-copy:hover{background:var(--olive);border-color:var(--olive);color:#fff}
 .pay-note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut);line-height:1.55}
 .rcp-wrap{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
@@ -464,8 +465,8 @@ input.i,textarea.i{width:100%;padding:13px;border:1px solid var(--line);backgrou
   .shop-diag-copy h1{font-size:clamp(24px,6.4vw,34px);margin-bottom:6px}
   .shop-diag-copy p{font-size:12px;line-height:1.45;margin-bottom:14px}
   .shop-search{max-width:100%}
-  .shop-search input{padding:10px;font-size:10.5px;letter-spacing:.07em;min-width:0}
-  .shop-search button{width:38px;flex-shrink:0}
+  .shop-search input{padding:11px 12px;font-size:12px;letter-spacing:.04em;min-width:0}
+  .shop-search button{width:44px;min-height:44px;flex-shrink:0}
   .shop-diag-right{display:block;min-height:220px;height:auto;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)}
   .shop-diag-frame-desk{display:none}
   .shop-diag-frame-mob{display:block}

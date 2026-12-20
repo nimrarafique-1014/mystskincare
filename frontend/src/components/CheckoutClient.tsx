@@ -32,6 +32,7 @@ export function CheckoutClient() {
   const [senderAccount, setSenderAccount] = useState("");
   const [transactionId, setTransactionId] = useState("");
   const [receiptUrl, setReceiptUrl] = useState("");
+  const [receiptToken, setReceiptToken] = useState("");
   const [receiptName, setReceiptName] = useState("");
   const [receiptExpanded, setReceiptExpanded] = useState(false);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
@@ -97,6 +98,7 @@ export function CheckoutClient() {
     try {
       const res = await uploadOrderReceipt(file);
       setReceiptUrl(res.url);
+      setReceiptToken(res.receiptToken);
       setReceiptName(file.name);
       showToast("Payment receipt uploaded");
     } catch (err) {
@@ -164,6 +166,7 @@ export function CheckoutClient() {
       notes: finalNotes,
       pay: payMethod,
       receiptUrl: payMethod === "online" ? receiptUrl : undefined,
+      receiptToken: payMethod === "online" ? receiptToken : undefined,
       senderBank: payMethod === "online" ? senderBank.trim() : undefined,
       senderTitle: payMethod === "online" ? senderTitle.trim() : undefined,
       senderAccount: payMethod === "online" ? senderAccount.trim() : undefined,
@@ -174,14 +177,17 @@ export function CheckoutClient() {
     };
 
     try {
-      const { order } = await submitOrder(payload);
+      const { order, confirmationToken } = await submitOrder(payload);
       try {
         localStorage.setItem("myst_last", JSON.stringify(order));
       } catch {
         // Ignore storage write errors
       }
       clearCart();
-      router.push(`/confirmation?order=${encodeURIComponent(order.id)}`);
+      const tokenQs = confirmationToken
+        ? `&token=${encodeURIComponent(confirmationToken)}`
+        : "";
+      router.push(`/confirmation?order=${encodeURIComponent(order.id)}${tokenQs}`);
     } catch (err) {
       const msg =
         err instanceof Error
@@ -226,32 +232,58 @@ export function CheckoutClient() {
               <h3>Contact &amp; Delivery</h3>
               <div className="fg">
                 <div className="f">
-                  <label className="k">Full name</label>
-                  <input className="i" name="name" required />
+                  <label className="k" htmlFor="co-name">
+                    Full name
+                  </label>
+                  <input id="co-name" className="i" name="name" required />
                 </div>
                 <div>
-                  <label className="k">Email</label>
-                  <input className="i" type="email" name="email" required />
+                  <label className="k" htmlFor="co-email">
+                    Email
+                  </label>
+                  <input
+                    id="co-email"
+                    className="i"
+                    type="email"
+                    name="email"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="k">Phone</label>
-                  <input className="i" type="tel" name="phone" required />
+                  <label className="k" htmlFor="co-phone">
+                    Phone
+                  </label>
+                  <input
+                    id="co-phone"
+                    className="i"
+                    type="tel"
+                    name="phone"
+                    required
+                  />
                 </div>
                 <div className="f">
-                  <label className="k">Address</label>
-                  <input className="i" name="address" required />
+                  <label className="k" htmlFor="co-address">
+                    Address
+                  </label>
+                  <input id="co-address" className="i" name="address" required />
                 </div>
                 <div>
-                  <label className="k">City</label>
-                  <input className="i" name="city" required />
+                  <label className="k" htmlFor="co-city">
+                    City
+                  </label>
+                  <input id="co-city" className="i" name="city" required />
                 </div>
                 <div>
-                  <label className="k">Postal code</label>
-                  <input className="i" name="zip" />
+                  <label className="k" htmlFor="co-zip">
+                    Postal code
+                  </label>
+                  <input id="co-zip" className="i" name="zip" />
                 </div>
                 <div className="f">
-                  <label className="k">Order notes (optional)</label>
-                  <textarea className="i" name="notes" rows={2} />
+                  <label className="k" htmlFor="co-notes">
+                    Order notes (optional)
+                  </label>
+                  <textarea id="co-notes" className="i" name="notes" rows={2} />
                 </div>
               </div>
             </div>
@@ -498,6 +530,7 @@ export function CheckoutClient() {
                                 className="pay-copy"
                                 onClick={() => {
                                   setReceiptUrl("");
+                                  setReceiptToken("");
                                   setReceiptName("");
                                   setReceiptError("");
                                   setReceiptExpanded(false);

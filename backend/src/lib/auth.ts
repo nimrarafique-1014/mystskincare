@@ -20,6 +20,87 @@ export function timingSafeEqualStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(digestA, digestB);
 }
 
+export function signOrderAccessToken(orderNumber: string): string {
+  const exp = Date.now() + 1000 * 60 * 60 * 24 * 7; // 7 days
+  const payload = Buffer.from(
+    JSON.stringify({ o: orderNumber, exp }),
+    "utf8"
+  ).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(`order:${payload}`)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyOrderAccessToken(
+  orderNumber: string,
+  token: string | undefined
+): boolean {
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payloadB64, sig] = parts;
+  if (!payloadB64 || !sig) return false;
+  try {
+    const expected = crypto
+      .createHmac("sha256", getAuthSecret())
+      .update(`order:${payloadB64}`)
+      .digest("base64url");
+    if (!timingSafeEqualStrings(sig, expected)) return false;
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, "base64url").toString("utf8")
+    ) as { o?: string; exp?: number };
+    return (
+      parsed.o === orderNumber &&
+      typeof parsed.exp === "number" &&
+      parsed.exp >= Date.now()
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function signReceiptToken(url: string): string {
+  const exp = Date.now() + 1000 * 60 * 60 * 2; // 2 hours
+  const payload = Buffer.from(JSON.stringify({ u: url, exp }), "utf8").toString(
+    "base64url"
+  );
+  const sig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(`receipt:${payload}`)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyReceiptToken(
+  url: string,
+  token: string | undefined
+): boolean {
+  if (!url || !token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payloadB64, sig] = parts;
+  if (!payloadB64 || !sig) return false;
+  try {
+    const expected = crypto
+      .createHmac("sha256", getAuthSecret())
+      .update(`receipt:${payloadB64}`)
+      .digest("base64url");
+    if (!timingSafeEqualStrings(sig, expected)) return false;
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, "base64url").toString("utf8")
+    ) as { u?: string; exp?: number };
+    return (
+      parsed.u === url &&
+      typeof parsed.exp === "number" &&
+      parsed.exp >= Date.now()
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(password, salt, 64).toString("hex");

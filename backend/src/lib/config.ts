@@ -14,7 +14,9 @@ export function isProduction(): boolean {
 export function getSiteUrl(): string {
   const configured = process.env.SITE_URL?.trim();
   if (configured) return configured.replace(/\/$/, "");
-  return isProduction() ? "https://mystskincare.com" : "http://localhost:3000";
+  return isProduction()
+    ? "https://www.mystskincare.com"
+    : "http://localhost:3000";
 }
 
 export function getAllowedOrigins(): string[] {
@@ -29,7 +31,9 @@ export function getAllowedOrigins(): string[] {
   const origins = new Set<string>([siteUrl]);
   try {
     const parsed = new URL(siteUrl);
-    if (!parsed.hostname.startsWith("www.") && parsed.hostname !== "localhost") {
+    if (parsed.hostname.startsWith("www.")) {
+      origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}`);
+    } else if (parsed.hostname !== "localhost") {
       origins.add(`${parsed.protocol}//www.${parsed.hostname}`);
     }
   } catch {

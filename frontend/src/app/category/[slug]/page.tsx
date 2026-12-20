@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { fetchCategoryBySlug } from "@/lib/api";
 import { CategoryCatalogClient } from "@/components/CategoryCatalogClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -15,9 +15,17 @@ export async function generateMetadata({
   const { slug } = await params;
   const { category } = await fetchCategoryBySlug(slug);
   if (!category) return { title: "Collections" };
+  const canonical = `/category/${category.id}`;
   return {
     title: category.name,
     description: category.bl,
+    alternates: { canonical },
+    openGraph: {
+      url: canonical,
+      title: `${category.name} · MYST Skin Care`,
+      description: category.bl,
+      images: [category.image ?? "/images/hero.jpg"],
+    },
   };
 }
 

@@ -37,7 +37,7 @@ export interface CatalogResponse {
 export async function fetchCatalog(): Promise<CatalogResponse> {
   try {
     const res = await fetch(`${getServerBackendUrl()}/api/catalog`, {
-      cache: "no-store",
+      next: { revalidate: 60 },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as CatalogResponse;
@@ -58,7 +58,7 @@ export async function fetchCategoryBySlug(slug: string): Promise<{
   try {
     const res = await fetch(
       `${getServerBackendUrl()}/api/categories/${encodeURIComponent(slug)}`,
-      { cache: "no-store" }
+      { next: { revalidate: 60 } }
     );
     if (res.status === 404) return { category: null, products: [] };
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -81,7 +81,7 @@ export async function fetchProductBySlug(slug: string): Promise<{
   try {
     const res = await fetch(
       `${getServerBackendUrl()}/api/products/${encodeURIComponent(slug)}`,
-      { cache: "no-store" }
+      { next: { revalidate: 60 } }
     );
     if (res.status === 404) {
       return {
@@ -154,7 +154,7 @@ export function subscribeNewsletter(email: string): Promise<{
 
 export function uploadOrderReceipt(
   file: File
-): Promise<{ ok: boolean; url: string }> {
+): Promise<{ ok: boolean; url: string; receiptToken: string }> {
   const form = new FormData();
   form.append("receipt", file);
   return apiRequest("/api/orders/receipt", {
@@ -173,12 +173,13 @@ export function submitOrder(data: {
   notes?: string;
   pay: string;
   receiptUrl?: string;
+  receiptToken?: string;
   senderBank?: string;
   senderTitle?: string;
   senderAccount?: string;
   transactionId?: string;
   items: { id: string; q: number }[];
-}): Promise<{ order: OrderConfirmation }> {
+}): Promise<{ order: OrderConfirmation; confirmationToken?: string }> {
   return apiRequest("/api/orders", {
     method: "POST",
     body: JSON.stringify(data),
@@ -186,9 +187,11 @@ export function submitOrder(data: {
 }
 
 export function getOrderConfirmation(
-  orderNumber: string
+  orderNumber: string,
+  token?: string
 ): Promise<{ order: OrderConfirmation }> {
-  return apiRequest(`/api/orders/${encodeURIComponent(orderNumber)}`, {
+  const qs = token ? `?token=${encodeURIComponent(token)}` : "";
+  return apiRequest(`/api/orders/${encodeURIComponent(orderNumber)}${qs}`, {
     cache: "no-store",
   });
 }

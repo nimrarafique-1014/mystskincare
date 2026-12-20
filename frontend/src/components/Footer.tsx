@@ -31,7 +31,11 @@ export function Footer() {
         <h2>A little love for your skin</h2>
         <p>Join our community for calm skincare notes and new releases.</p>
         <form id="nf" onSubmit={handleSubscribe}>
+          <label className="sr-only" htmlFor="nl-email">
+            Email address
+          </label>
           <input
+            id="nl-email"
             type="email"
             required
             placeholder="Your email address"

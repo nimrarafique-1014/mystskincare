@@ -6,7 +6,7 @@ import { getSiteUrl } from "@/lib/site";
 import { CartProvider } from "@/context/CartContext";
 import { StorefrontChrome } from "@/components/StorefrontChrome";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -27,9 +27,6 @@ const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  alternates: {
-    canonical: "/",
-  },
   title: {
     default: "MYST Skin Care",
     template: "%s · MYST",
@@ -46,12 +43,21 @@ export const metadata: Metadata = {
       "Thoughtfully formulated essentials that nourish your skin and reveal its natural radiance.",
     type: "website",
     siteName: "MYST Skin Care",
+    images: [
+      {
+        url: "/images/hero.jpg",
+        width: 1200,
+        height: 630,
+        alt: "MYST Skin Care botanical essentials",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "MYST Skin Care",
     description:
       "Thoughtfully formulated essentials that nourish your skin and reveal its natural radiance.",
+    images: ["/images/hero.jpg"],
   },
 };
 

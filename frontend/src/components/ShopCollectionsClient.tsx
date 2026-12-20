@@ -47,8 +47,9 @@ export function ShopCollectionsClient({
                 role="search"
               >
                 <input
+                  id="shop-search-input"
                   type="search"
-                  placeholder="SEARCH COLLECTION"
+                  placeholder="Search collection"
                   aria-label="Search collections"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}

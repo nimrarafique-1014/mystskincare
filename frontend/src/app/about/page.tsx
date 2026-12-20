@@ -5,6 +5,15 @@ export const metadata: Metadata = {
   title: "Our Story",
   description:
     "MYST is a skincare brand built on a simple idea: skin looks its best when it is cared for gently and consistently.",
+  alternates: {
+    canonical: "/about",
+  },
+  openGraph: {
+    url: "/about",
+    title: "Our Story · MYST Skin Care",
+    description:
+      "MYST is a skincare brand built on a simple idea: skin looks its best when it is cared for gently and consistently.",
+  },
 };
 
 const PRODUCT_STANDARDS = [

@@ -1,11 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchCatalog } from "@/lib/api";
+import { getSiteUrl } from "@/lib/site";
 import { HeroStack } from "@/components/HeroStack";
 import { CategoryCard } from "@/components/CategoryCard";
 import { EssentialsSection } from "@/components/EssentialsSection";
 import { PhilosophyShowcase } from "@/components/PhilosophyShowcase";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    url: "/",
+  },
+};
 
 const RITUAL_STEPS = ["Cleanse", "Treat", "Moisturize"];
 
@@ -14,9 +25,30 @@ export default async function HomePage() {
   const showcaseProducts = (
     featuredProducts.length ? featuredProducts : products
   ).slice(0, 3);
+  const siteUrl = getSiteUrl();
+
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "MYST Skin Care",
+      url: siteUrl,
+      logo: `${siteUrl}/images/logo.png`,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "MYST Skin Care",
+      url: siteUrl,
+    },
+  ];
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <section className="hb">
         <div className="w hero">
           <div>

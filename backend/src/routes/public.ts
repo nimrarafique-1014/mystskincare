@@ -3,6 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { Router } from "express";
 import multer from "multer";
+import {
+  SESSION_COOKIE_NAME,
+  signOrderAccessToken,
+  signReceiptToken,
+  verifyOrderAccessToken,
+  verifyReceiptToken,
+  verifySessionToken,
+} from "../lib/auth.js";
 import { createRateLimiter } from "../lib/rateLimit.js";
 import { prisma } from "../lib/prisma.js";
 import {
@@ -67,6 +75,29 @@ const subscriberLimiter = createRateLimiter({
   legacyHeaders: false,
   message: { error: "Too many subscription requests. Please try again shortly." },
 });
+
+const orderLookupLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many order lookup attempts. Please wait a few minutes." },
+});
+
+function isAllowedServerReceiptUrl(url: string): boolean {
+  if (url.startsWith("/uploads/receipts/")) return true;
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  if (!cloudName) return false;
+  const folder = process.env.CLOUDINARY_FOLDER?.trim() || "myst-skin-care";
+  return url.startsWith(`https://res.cloudinary.com/${cloudName}/`) && url.includes(`/${folder}/receipts/`);
+}
+
+function maskEmailAddress(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return "***";
+  const prefix = local.slice(0, 2);
+  return `${prefix}***@${domain}`;
+}
 
 export const publicRouter = Router();
 
@@ -286,7 +317,11 @@ publicRouter.post("/orders/receipt", receiptUploadLimiter, (req, res) => {
           folder: `${baseFolder}/receipts`,
           resourceType: ext === ".pdf" ? "auto" : "image",
         });
-        res.status(201).json({ ok: true, url: uploaded.url });
+        res.status(201).json({
+          ok: true,
+          url: uploaded.url,
+          receiptToken: signReceiptToken(uploaded.url),
+        });
         return;
       }
 
@@ -298,7 +333,12 @@ publicRouter.post("/orders/receipt", receiptUploadLimiter, (req, res) => {
         path.join(RECEIPT_DIR, filename),
         req.file.buffer
       );
-      res.status(201).json({ ok: true, url: `/uploads/receipts/${filename}` });
+      const localUrl = `/uploads/receipts/${filename}`;
+      res.status(201).json({
+        ok: true,
+        url: localUrl,
+        receiptToken: signReceiptToken(localUrl),
+      });
     } catch (err) {
       console.error("POST /orders/receipt error:", err);
       res.status(500).json({ error: "Failed to upload payment receipt" });
@@ -319,10 +359,13 @@ publicRouter.post("/orders", orderCreateLimiter, async (req, res) => {
     const pay = body.pay === "online" ? "online" : "cod";
     const rawReceiptUrl =
       typeof body.receiptUrl === "string" ? body.receiptUrl.trim() : "";
+    const rawReceiptToken =
+      typeof body.receiptToken === "string" ? body.receiptToken.trim() : "";
     const receiptUrl =
       rawReceiptUrl &&
       rawReceiptUrl.length <= 500 &&
-      (/^(https?:\/\/|\/uploads\/)/i.test(rawReceiptUrl))
+      isAllowedServerReceiptUrl(rawReceiptUrl) &&
+      verifyReceiptToken(rawReceiptUrl, rawReceiptToken)
         ? rawReceiptUrl
         : "";
     const senderBank = String(body.senderBank ?? "").trim().slice(0, 80);
@@ -508,17 +551,34 @@ publicRouter.post("/orders", orderCreateLimiter, async (req, res) => {
       console.error("Order email delivery error:", mailErr);
     }
 
-    res.status(201).json({ order: serializeOrder(created) });
+    res.status(201).json({
+      order: serializeOrder(created),
+      confirmationToken: signOrderAccessToken(created.orderNumber),
+    });
   } catch (err) {
     console.error("POST /orders error:", err);
     res.status(500).json({ error: "Could not place your order. Please try again." });
   }
 });
 
-publicRouter.get("/orders/:orderNumber", async (req, res) => {
+publicRouter.get("/orders/:orderNumber", orderLookupLimiter, async (req, res) => {
   try {
+    const rawParam = req.params.orderNumber;
+    const orderNumber = Array.isArray(rawParam) ? rawParam[0] : String(rawParam ?? "");
+    const token =
+      typeof req.query.token === "string" ? req.query.token.trim() : undefined;
+    const adminCookie = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    const isAdmin = Boolean(verifySessionToken(adminCookie));
+    const isAuthorized =
+      isAdmin || verifyOrderAccessToken(orderNumber, token);
+
+    if (!isAuthorized) {
+      res.status(401).json({ error: "Order access token is missing or invalid" });
+      return;
+    }
+
     const order = await prisma.order.findUnique({
-      where: { orderNumber: req.params.orderNumber },
+      where: { orderNumber },
       include: { items: true },
     });
     if (!order) {
@@ -530,7 +590,7 @@ publicRouter.get("/orders/:orderNumber", async (req, res) => {
       order: {
         id: order.orderNumber,
         name: order.customerName,
-        email: order.email,
+        email: isAdmin ? order.email : maskEmailAddress(order.email),
         pay: order.paymentMethod,
         hasReceipt: Boolean(order.receiptUrl),
         status: order.status,
