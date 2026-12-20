@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("ADMIN")
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Category {
+  id        String    @id
+  name      String
+  bl        String
+  image     String?
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model Product {
+  id          String      @id
+  name        String
+  cat         String
+  category    Category    @relation(fields: [cat], references: [id], onUpdate: Cascade, onDelete: Restrict)
+  type        String
+  step        String
+  mood        String      @default("cleanse")
+  featured    Boolean     @default(false)
+  inStock     Boolean     @default(true)
+  stockCount  Int         @default(25)
+  price       Float
+  was         Float?
+  size        String
+  image       String?
+  cutoutImage String?
+  galleryJson String      @default("[]")
+  desc        String
+  ing         String
+  how         String
+  sortOrder   Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderItems  OrderItem[]
+
+  @@index([cat])
+  @@index([featured])
+  @@index([inStock])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNumber   String      @unique
+  customerName  String
+  email         String
+  phone         String
+  address       String
+  city          String
+  zip           String      @default("")
+  notes         String      @default("")
+  paymentMethod String      @default("cod")
+  receiptUrl    String      @default("")
+  senderBank    String      @default("")
+  senderTitle   String      @default("")
+  senderAccount String      @default("")
+  transactionId String      @default("")
+  status        String      @default("PENDING")
+  subtotal      Float
+  shipping      Float
+  total         Float
+  emailSent     Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  items         OrderItem[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName String
+  productSize String
+  unitPrice   Float
+  quantity    Int
+  lineTotal   Float
+
+  @@index([orderId])
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  source    String   @default("footer")
+  createdAt DateTime @default(now())
+}
