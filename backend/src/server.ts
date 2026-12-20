@@ -9,11 +9,14 @@ import { publicRouter } from "./routes/public.js";
 import { authRouter } from "./routes/auth.js";
 import { adminRouter } from "./routes/admin.js";
 
-const helmet = (
+type HelmetFactory = (options?: {
+  crossOriginResourcePolicy?: { policy: "same-origin" | "same-site" | "cross-origin" };
+}) => express.RequestHandler;
+
+const helmet: HelmetFactory =
   typeof (helmetModule as unknown) === "function"
-    ? (helmetModule as unknown)
-    : (helmetModule as unknown as { default: typeof helmetModule.default }).default
-) as typeof helmetModule.default;
+    ? (helmetModule as unknown as HelmetFactory)
+    : (helmetModule as unknown as { default: HelmetFactory }).default;
 
 const app = express();
 const PORT = Number(process.env.PORT ?? "4000");
