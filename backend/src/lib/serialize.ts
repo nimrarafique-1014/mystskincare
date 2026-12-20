@@ -1,5 +1,12 @@
-import type { Category, Order, OrderItem, Product } from "@prisma/client";
+import type {
+  Category,
+  Order,
+  OrderItem,
+  Product,
+  StoreSettings,
+} from "@prisma/client";
 import { getPaymentAccounts, type PaymentAccountConfig } from "./config.js";
+import { prisma } from "./prisma.js";
 
 export interface StoreConfigDto {
   storeName: string;
@@ -10,7 +17,65 @@ export interface StoreConfigDto {
   paymentAccounts: PaymentAccountConfig[];
 }
 
-export function getStoreConfig(): StoreConfigDto {
+export interface StoreSettingsDto {
+  storeName: string;
+  currency: string;
+  freeShippingThreshold: number;
+  shippingFee: number;
+  announcementText: string;
+  bankName: string;
+  bankTitle: string;
+  bankIban: string;
+  easypaisaTitle: string;
+  easypaisaNumber: string;
+}
+
+function buildPaymentAccountsFromSettings(
+  row: StoreSettings | null
+): PaymentAccountConfig[] {
+  if (!row) return getPaymentAccounts();
+  const accounts: PaymentAccountConfig[] = [];
+
+  const bankName = row.bankName.trim();
+  const bankTitle = row.bankTitle.trim();
+  const bankIban = row.bankIban.trim();
+  if (bankName && bankTitle && bankIban) {
+    accounts.push({
+      id: "bank",
+      label: `Bank Transfer (${bankName})`,
+      provider: bankName,
+      title: bankTitle,
+      iban: bankIban,
+    });
+  }
+
+  const epTitle = row.easypaisaTitle.trim();
+  const epNumber = row.easypaisaNumber.trim();
+  if (epTitle && epNumber) {
+    accounts.push({
+      id: "easypaisa",
+      label: "Easypaisa",
+      provider: "Easypaisa",
+      title: epTitle,
+      account: epNumber,
+    });
+  }
+
+  return accounts;
+}
+
+export function getStoreConfig(row?: StoreSettings | null): StoreConfigDto {
+  if (row) {
+    return {
+      storeName: row.storeName,
+      currency: row.currency,
+      freeShippingThreshold: row.freeShippingThreshold,
+      shippingFee: row.shippingFee,
+      announcementText: row.announcementText,
+      paymentAccounts: buildPaymentAccountsFromSettings(row),
+    };
+  }
+
   return {
     storeName: process.env.STORE_NAME ?? "MYST Skin Care",
     currency: process.env.CURRENCY_SYMBOL ?? "PKR ",
@@ -20,6 +85,51 @@ export function getStoreConfig(): StoreConfigDto {
       process.env.ANNOUNCEMENT_TEXT ??
       "Free shipping on orders over PKR 3,500 · Natural care for everyday skin",
     paymentAccounts: getPaymentAccounts(),
+  };
+}
+
+export function serializeStoreSettings(row: StoreSettings | null): StoreSettingsDto {
+  if (row) {
+    return {
+      storeName: row.storeName,
+      currency: row.currency,
+      freeShippingThreshold: row.freeShippingThreshold,
+      shippingFee: row.shippingFee,
+      announcementText: row.announcementText,
+      bankName: row.bankName,
+      bankTitle: row.bankTitle,
+      bankIban: row.bankIban,
+      easypaisaTitle: row.easypaisaTitle,
+      easypaisaNumber: row.easypaisaNumber,
+    };
+  }
+
+  return {
+    storeName: process.env.STORE_NAME ?? "MYST Skin Care",
+    currency: process.env.CURRENCY_SYMBOL ?? "PKR ",
+    freeShippingThreshold: Number(process.env.FREE_SHIPPING_THRESHOLD ?? "3500"),
+    shippingFee: Number(process.env.SHIPPING_FEE ?? "250"),
+    announcementText:
+      process.env.ANNOUNCEMENT_TEXT ??
+      "Free shipping on orders over PKR 3,500 · Natural care for everyday skin",
+    bankName: process.env.BANK_NAME ?? "",
+    bankTitle: process.env.BANK_TITLE ?? "",
+    bankIban: process.env.BANK_IBAN ?? "",
+    easypaisaTitle: process.env.EASYPAISA_TITLE ?? "",
+    easypaisaNumber: process.env.EASYPAISA_NUMBER ?? "",
+  };
+}
+
+export async function getLiveStoreSettings(): Promise<{
+  storeConfig: StoreConfigDto;
+  storeSettings: StoreSettingsDto;
+}> {
+  const row = await prisma.storeSettings.findUnique({
+    where: { id: "default" },
+  });
+  return {
+    storeConfig: getStoreConfig(row),
+    storeSettings: serializeStoreSettings(row),
   };
 }
 

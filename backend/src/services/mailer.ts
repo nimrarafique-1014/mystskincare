@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import { getSiteUrl } from "../lib/config.js";
+import { getLiveStoreSettings } from "../lib/serialize.js";
 import {
   buildAdminOrderAlertEmail,
   buildCustomerOrderEmail,
@@ -134,8 +135,16 @@ export async function sendOrderConfirmationEmails(
   const from =
     process.env.SMTP_FROM?.trim() || "MYST Skin Care <orders@mystskincare.com>";
   const { logoSrc, attachments } = getEmailLogoConfig();
+  const { storeConfig } = await getLiveStoreSettings();
 
-  const customerMsg = buildCustomerOrderEmail(payload, logoSrc);
+  const customerMsg = buildCustomerOrderEmail(
+    {
+      ...payload,
+      currency: storeConfig.currency,
+      paymentAccounts: storeConfig.paymentAccounts,
+    },
+    logoSrc
+  );
   await transporter.sendMail({
     from,
     to: payload.email,
@@ -214,12 +223,13 @@ export async function sendSubscriberWelcomeEmail(
   return { sent: true };
 }
 
-export function renderEmailTemplatePreview(
+export async function renderEmailTemplatePreview(
   kind: EmailPreviewKind,
   statusOverride?: string
 ) {
   const previewLogo = process.env.STORE_LOGO_URL?.trim() || "/images/logo.png";
   const normalizedStatus = (statusOverride || "CONFIRMED").trim().toUpperCase();
+  const { storeConfig } = await getLiveStoreSettings();
   const sampleOrder: OrderEmailPayload = {
     orderNumber: "MYST-482910",
     customerName: "Ayesha Khan",
@@ -228,7 +238,7 @@ export function renderEmailTemplatePreview(
     address: "House 14, Street 5, Gulberg III",
     city: "Lahore",
     zip: "54660",
-    notes: "Online Payment Channel: Bank Transfer (HBL) (Muhammad Aaiz)",
+    notes: "Online Payment Channel: Bank Transfer (HBL)",
     subtotal: 3650,
     shipping: 0,
     total: 3650,
@@ -237,6 +247,8 @@ export function renderEmailTemplatePreview(
     senderTitle: "Ayesha Khan",
     senderAccount: "03001234567",
     transactionId: "TID-948201",
+    currency: storeConfig.currency,
+    paymentAccounts: storeConfig.paymentAccounts,
     status: "PENDING",
     items: [
       {

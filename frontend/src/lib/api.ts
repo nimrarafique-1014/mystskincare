@@ -15,6 +15,7 @@ import type {
   OrderStatus,
   Product,
   StoreConfig,
+  StoreSettingsData,
   SubscriberItem,
 } from "@/types";
 
@@ -227,6 +228,19 @@ export function changeAdminPassword(
 
 export function getAdminDashboard(): Promise<AdminDashboardData> {
   return apiRequest("/api/admin/dashboard", { cache: "no-store" });
+}
+
+export function updateAdminStoreSettings(
+  data: StoreSettingsData
+): Promise<{
+  storeSettings: StoreSettingsData;
+  storeConfig: StoreConfig;
+  message: string;
+}> {
+  return apiRequest("/api/admin/store-settings", {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 }
 
 export function testAdminSmtp(): Promise<{ ok: boolean; message: string }> {

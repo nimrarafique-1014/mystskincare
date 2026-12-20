@@ -6,7 +6,7 @@ import multer from "multer";
 import rateLimit from "express-rate-limit";
 import { prisma } from "../lib/prisma.js";
 import {
-  getStoreConfig,
+  getLiveStoreSettings,
   serializeCategory,
   serializeOrder,
   serializeProduct,
@@ -76,7 +76,7 @@ publicRouter.get("/health", (_req, res) => {
 
 publicRouter.get("/catalog", async (_req, res) => {
   try {
-    const [categories, products] = await Promise.all([
+    const [categories, products, live] = await Promise.all([
       prisma.category.findMany({
         where: { isActive: true },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -86,6 +86,7 @@ publicRouter.get("/catalog", async (_req, res) => {
         where: { category: { isActive: true } },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       }),
+      getLiveStoreSettings(),
     ]);
 
     const serializedProducts = products.map(serializeProduct);
@@ -93,7 +94,7 @@ publicRouter.get("/catalog", async (_req, res) => {
       categories: categories.map(serializeCategory),
       products: serializedProducts,
       featuredProducts: serializedProducts.filter((p) => p.featured),
-      storeConfig: getStoreConfig(),
+      storeConfig: live.storeConfig,
     });
   } catch (err) {
     console.error("GET /catalog error:", err);
@@ -198,7 +199,7 @@ publicRouter.get("/products/:slug", async (req, res) => {
       return;
     }
 
-    const [category, related] = await Promise.all([
+    const [category, related, live] = await Promise.all([
       prisma.category.findUnique({ where: { id: product.cat } }),
       prisma.product.findMany({
         where: {
@@ -209,13 +210,14 @@ publicRouter.get("/products/:slug", async (req, res) => {
         orderBy: { sortOrder: "asc" },
         take: 3,
       }),
+      getLiveStoreSettings(),
     ]);
 
     res.json({
       product: serializeProduct(product),
       category: category ? serializeCategory(category) : null,
       related: related.map(serializeProduct),
-      storeConfig: getStoreConfig(),
+      storeConfig: live.storeConfig,
     });
   } catch (err) {
     console.error("GET /products/:slug error:", err);
@@ -417,7 +419,7 @@ publicRouter.post("/orders", orderCreateLimiter, async (req, res) => {
       });
     }
 
-    const config = getStoreConfig();
+    const { storeConfig: config } = await getLiveStoreSettings();
     subtotal = Number(subtotal.toFixed(2));
     const shipping = subtotal >= config.freeShippingThreshold ? 0 : config.shippingFee;
     const total = Number((subtotal + shipping).toFixed(2));

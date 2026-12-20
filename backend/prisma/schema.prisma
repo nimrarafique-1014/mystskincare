@@ -110,3 +110,18 @@ model Subscriber {
   source    String   @default("footer")
   createdAt DateTime @default(now())
 }
+
+model StoreSettings {
+  id                    String   @id @default("default")
+  storeName             String   @default("MYST Skin Care")
+  currency              String   @default("PKR ")
+  freeShippingThreshold Float    @default(3500)
+  shippingFee           Float    @default(250)
+  announcementText      String   @default("Free shipping on orders over PKR 3,500 · Natural care for everyday skin")
+  bankName              String   @default("")
+  bankTitle             String   @default("")
+  bankIban              String   @default("")
+  easypaisaTitle        String   @default("")
+  easypaisaNumber       String   @default("")
+  updatedAt             DateTime @updatedAt
+}

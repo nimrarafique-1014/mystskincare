@@ -1,4 +1,8 @@
-import { getPaymentAccounts, getSiteUrl } from "../lib/config.js";
+import {
+  getPaymentAccounts,
+  getSiteUrl,
+  type PaymentAccountConfig,
+} from "../lib/config.js";
 
 export interface OrderEmailPayload {
   orderNumber: string;
@@ -19,6 +23,8 @@ export interface OrderEmailPayload {
   senderAccount?: string;
   transactionId?: string;
   status?: string;
+  currency?: string;
+  paymentAccounts?: PaymentAccountConfig[];
   items: {
     productName: string;
     productSize?: string;
@@ -254,7 +260,10 @@ export function buildCustomerOrderEmail(
     ? "Online Digital Transfer"
     : "Cash on Delivery (COD)";
 
-  const accounts = getPaymentAccounts();
+  const accounts =
+    payload.paymentAccounts && payload.paymentAccounts.length > 0
+      ? payload.paymentAccounts
+      : getPaymentAccounts();
   const bankAcct = accounts.find((a) => a.id === "bank");
   const epAcct = accounts.find((a) => a.id === "easypaisa");
 

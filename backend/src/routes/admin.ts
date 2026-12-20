@@ -6,10 +6,12 @@ import multer from "multer";
 import { prisma } from "../lib/prisma.js";
 import { requireAdmin, type AuthenticatedRequest } from "../lib/auth.js";
 import {
+  getLiveStoreSettings,
   getStoreConfig,
   serializeCategory,
   serializeOrder,
   serializeProduct,
+  serializeStoreSettings,
   slugify,
 } from "../lib/serialize.js";
 import {
@@ -91,6 +93,7 @@ adminRouter.get("/dashboard", async (_req: AuthenticatedRequest, res) => {
       nonCancelledOrders.reduce((sum, o) => sum + o.total, 0).toFixed(2)
     );
     const pendingOrders = orders.filter((o) => o.status === "PENDING").length;
+    const live = await getLiveStoreSettings();
 
     res.json({
       stats: {
@@ -106,7 +109,8 @@ adminRouter.get("/dashboard", async (_req: AuthenticatedRequest, res) => {
       },
       recentOrders: orders.slice(0, 6).map(serializeOrder),
       outOfStockProducts: outOfStockProducts.map(serializeProduct),
-      storeConfig: getStoreConfig(),
+      storeConfig: live.storeConfig,
+      storeSettings: live.storeSettings,
       smtpEnabled: isSmtpEnabled(),
       smtpSummary: getSmtpSummary(),
       cloudinaryEnabled: isCloudinaryEnabled(),
@@ -129,7 +133,89 @@ const EMAIL_PREVIEW_KINDS = new Set<EmailPreviewKind>([
   "welcome",
 ]);
 
-adminRouter.get("/settings/email-preview/:type", (req, res) => {
+adminRouter.get("/store-settings", async (_req, res) => {
+  try {
+    const live = await getLiveStoreSettings();
+    res.json({ storeSettings: live.storeSettings, storeConfig: live.storeConfig });
+  } catch (err) {
+    console.error("GET /admin/store-settings error:", err);
+    res.status(500).json({ error: "Failed to load store settings" });
+  }
+});
+
+adminRouter.put("/store-settings", async (req, res) => {
+  try {
+    const body = req.body ?? {};
+    const storeName = String(body.storeName ?? "").trim().slice(0, 80) || "MYST Skin Care";
+    const rawCurrency = typeof body.currency === "string" ? body.currency : "PKR ";
+    const currency = rawCurrency.trim() ? `${rawCurrency.trim()} ` : "PKR ";
+    const freeShippingThreshold = Number(body.freeShippingThreshold);
+    const shippingFee = Number(body.shippingFee);
+    const announcementText = String(body.announcementText ?? "").trim().slice(0, 200);
+    const bankName = String(body.bankName ?? "").trim().slice(0, 60);
+    const bankTitle = String(body.bankTitle ?? "").trim().slice(0, 120);
+    const bankIban = String(body.bankIban ?? "").trim().slice(0, 60);
+    const easypaisaTitle = String(body.easypaisaTitle ?? "").trim().slice(0, 120);
+    const easypaisaNumber = String(body.easypaisaNumber ?? "").trim().slice(0, 30);
+
+    if (
+      !Number.isFinite(freeShippingThreshold) ||
+      freeShippingThreshold < 0 ||
+      !Number.isFinite(shippingFee) ||
+      shippingFee < 0
+    ) {
+      res.status(400).json({
+        error: "Shipping fee and free shipping threshold must be 0 or greater",
+      });
+      return;
+    }
+
+    if (!announcementText) {
+      res.status(400).json({ error: "Announcement bar text is required" });
+      return;
+    }
+
+    const saved = await prisma.storeSettings.upsert({
+      where: { id: "default" },
+      update: {
+        storeName,
+        currency,
+        freeShippingThreshold,
+        shippingFee,
+        announcementText,
+        bankName,
+        bankTitle,
+        bankIban,
+        easypaisaTitle,
+        easypaisaNumber,
+      },
+      create: {
+        id: "default",
+        storeName,
+        currency,
+        freeShippingThreshold,
+        shippingFee,
+        announcementText,
+        bankName,
+        bankTitle,
+        bankIban,
+        easypaisaTitle,
+        easypaisaNumber,
+      },
+    });
+
+    res.json({
+      storeSettings: serializeStoreSettings(saved),
+      storeConfig: getStoreConfig(saved),
+      message: "Store settings saved successfully",
+    });
+  } catch (err) {
+    console.error("PUT /admin/store-settings error:", err);
+    res.status(500).json({ error: "Failed to save store settings" });
+  }
+});
+
+adminRouter.get("/settings/email-preview/:type", async (req, res) => {
   const kind = req.params.type as EmailPreviewKind;
   if (!EMAIL_PREVIEW_KINDS.has(kind)) {
     res.status(400).json({ error: "Invalid email template type" });
@@ -139,7 +225,7 @@ adminRouter.get("/settings/email-preview/:type", (req, res) => {
     typeof req.query.status === "string" && ALLOWED_ORDER_STATUSES.has(req.query.status.trim().toUpperCase())
       ? req.query.status.trim().toUpperCase()
       : undefined;
-  const preview = renderEmailTemplatePreview(kind, statusParam);
+  const preview = await renderEmailTemplatePreview(kind, statusParam);
   res.json(preview);
 });
 

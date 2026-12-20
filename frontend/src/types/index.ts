@@ -118,6 +118,19 @@ export interface StoreConfig {
   paymentAccounts?: PaymentAccount[];
 }
 
+export interface StoreSettingsData {
+  storeName: string;
+  currency: string;
+  freeShippingThreshold: number;
+  shippingFee: number;
+  announcementText: string;
+  bankName: string;
+  bankTitle: string;
+  bankIban: string;
+  easypaisaTitle: string;
+  easypaisaNumber: string;
+}
+
 export interface AdminUser {
   id: string;
   email: string;
@@ -141,6 +154,7 @@ export interface AdminDashboardData {
   recentOrders: OrderConfirmation[];
   outOfStockProducts: Product[];
   storeConfig: StoreConfig;
+  storeSettings?: StoreSettingsData;
   smtpEnabled: boolean;
   cloudinaryEnabled?: boolean;
   smtpSummary?: {

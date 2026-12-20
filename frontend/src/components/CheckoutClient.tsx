@@ -2,39 +2,11 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { PaymentAccount, PaymentMethod } from "@/types";
+import type { PaymentMethod } from "@/types";
 import { useCart } from "@/context/CartContext";
 import { submitOrder, uploadOrderReceipt } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { CartClient } from "@/components/CartClient";
-
-function getEnvFallbackAccounts(): PaymentAccount[] {
-  const accounts: PaymentAccount[] = [];
-  const bankTitle = process.env.NEXT_PUBLIC_BANK_TITLE?.trim();
-  const bankIban = process.env.NEXT_PUBLIC_BANK_IBAN?.trim();
-  const bankName = process.env.NEXT_PUBLIC_BANK_NAME?.trim() || "Bank";
-  if (bankTitle && bankIban) {
-    accounts.push({
-      id: "bank",
-      label: `Bank Transfer (${bankName})`,
-      provider: bankName,
-      title: bankTitle,
-      iban: bankIban,
-    });
-  }
-  const epTitle = process.env.NEXT_PUBLIC_EASYPAISA_TITLE?.trim();
-  const epNumber = process.env.NEXT_PUBLIC_EASYPAISA_NUMBER?.trim();
-  if (epTitle && epNumber) {
-    accounts.push({
-      id: "easypaisa",
-      label: "Easypaisa",
-      provider: "Easypaisa",
-      title: epTitle,
-      account: epNumber,
-    });
-  }
-  return accounts;
-}
 
 export function CheckoutClient() {
   const router = useRouter();
@@ -49,10 +21,7 @@ export function CheckoutClient() {
   } = useCart();
 
   const onlineChannels = useMemo(
-    () =>
-      storeConfig.paymentAccounts && storeConfig.paymentAccounts.length > 0
-        ? storeConfig.paymentAccounts
-        : getEnvFallbackAccounts(),
+    () => storeConfig.paymentAccounts ?? [],
     [storeConfig.paymentAccounts]
   );
 

@@ -220,8 +220,28 @@ async function main() {
     },
   });
 
+  await prisma.storeSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      storeName: process.env.STORE_NAME ?? "MYST Skin Care",
+      currency: process.env.CURRENCY_SYMBOL ?? "PKR ",
+      freeShippingThreshold: Number(process.env.FREE_SHIPPING_THRESHOLD ?? "3500"),
+      shippingFee: Number(process.env.SHIPPING_FEE ?? "250"),
+      announcementText:
+        process.env.ANNOUNCEMENT_TEXT ??
+        "Free shipping on orders over PKR 3,500 · Natural care for everyday skin",
+      bankName: process.env.BANK_NAME ?? "HBL",
+      bankTitle: process.env.BANK_TITLE ?? "Muhammad Aaiz",
+      bankIban: process.env.BANK_IBAN ?? "PK20HABB0024567000609203",
+      easypaisaTitle: process.env.EASYPAISA_TITLE ?? "Muhammad Aiz ur Rehman",
+      easypaisaNumber: process.env.EASYPAISA_NUMBER ?? "03430556362",
+    },
+  });
+
   console.log(
-    `Seeded ${SEED_CATEGORIES.length} categories, ${SEED_PRODUCTS.length} products, and admin account (${adminEmail}).`
+    `Seeded ${SEED_CATEGORIES.length} categories, ${SEED_PRODUCTS.length} products, store settings, and admin account (${adminEmail}).`
   );
 }
 
