@@ -629,11 +629,17 @@ export default function AdminProductsPage() {
                   value={form.stockCount}
                   onChange={(e) => {
                     const stockCount = e.target.value;
-                    const num = Number(stockCount);
+                    const trimmed = stockCount.trim();
+                    const num = Number(trimmed);
                     setForm((prev) => ({
                       ...prev,
                       stockCount,
-                      inStock: num > 0 ? prev.inStock : false,
+                      inStock:
+                        trimmed === ""
+                          ? prev.inStock
+                          : Number.isFinite(num) && num > 0
+                            ? prev.inStock || Number(prev.stockCount) <= 0
+                            : false,
                     }));
                   }}
                 />
