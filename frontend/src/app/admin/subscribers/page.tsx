@@ -64,7 +64,6 @@ export default function AdminSubscribersPage() {
   return (
     <AdminShell
       title="Newsletter Subscribers"
-      subtitle="All emails collected from the storefront footer subscription form."
       actions={
         <button
           type="button"

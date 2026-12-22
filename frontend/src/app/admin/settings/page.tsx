@@ -97,10 +97,7 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <AdminShell
-      title="Security & Settings"
-      subtitle="Manage store details, shipping rules, payment accounts, and admin password."
-    >
+    <AdminShell title="Security & Settings">
       <div className="adm-panel" style={{ marginBottom: 22 }}>
         <div className="adm-panel-head">
           <div>

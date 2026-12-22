@@ -35,7 +35,7 @@
 .adm-topbar p{font-size:13px;color:var(--mut);margin:2px 0 0}
 .adm-content{padding:26px 28px 54px;max-width:1340px;width:100%;margin:0 auto}
 
-.adm-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.adm-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
 .adm-stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(31,29,26,.04)}
 .adm-stat span{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
 .adm-stat b{display:block;font-family:var(--serif);font-size:34px;font-weight:600;line-height:1;color:var(--ink)}

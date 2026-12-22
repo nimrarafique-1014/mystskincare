@@ -147,7 +147,6 @@ export default function AdminCategoriesPage() {
   return (
     <AdminShell
       title="Categories"
-      subtitle="Manage storefront collections, order, visibility, and cover images."
       actions={
         <button type="button" className="adm-btn" onClick={openCreate}>
           + Add Category

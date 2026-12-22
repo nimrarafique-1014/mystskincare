@@ -83,10 +83,7 @@ export default function AdminOrdersPage() {
   }
 
   return (
-    <AdminShell
-      title="Customer Orders"
-      subtitle="Inspect full customer delivery information, itemized products, and update fulfillment status."
-    >
+    <AdminShell title="Customer Orders">
       {error ? <div className="adm-error">{error}</div> : null}
 
       <div className="adm-panel">

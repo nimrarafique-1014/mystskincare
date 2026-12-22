@@ -39,7 +39,6 @@ export default function AdminDashboardPage() {
   return (
     <AdminShell
       title="Store Overview"
-      subtitle="Live synchronization across products, categories, stock, orders, and subscribers."
       actions={
         <>
           <Link href="/admin/products" className="adm-btn">
@@ -72,19 +71,6 @@ export default function AdminDashboardPage() {
               <small>
                 {data.stats.inStockCount} in stock ·{" "}
                 {data.stats.outOfStockCount} out of stock
-              </small>
-            </div>
-            <div className="adm-stat">
-              <span>Categories</span>
-              <b>{data.stats.totalCategories}</b>
-              <small>{data.stats.featuredCount} featured bestsellers</small>
-            </div>
-            <div className="adm-stat">
-              <span>Subscribers</span>
-              <b>{data.stats.totalSubscribers}</b>
-              <small>
-                Order emails:{" "}
-                {data.smtpEnabled ? "Active (SMTP)" : "Inactive (Deferred)"}
               </small>
             </div>
           </div>
@@ -148,9 +134,6 @@ export default function AdminDashboardPage() {
             <div className="adm-panel">
               <div className="adm-panel-head">
                 <h2>Catalog Alerts</h2>
-                <Link href="/admin/categories" className="adm-btn o sm">
-                  Categories
-                </Link>
               </div>
 
               {data.outOfStockProducts.length ? (

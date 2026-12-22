@@ -279,7 +279,6 @@ export default function AdminProductsPage() {
   return (
     <AdminShell
       title="Products Catalog"
-      subtitle="Add, edit, or toggle stock & bestsellers—every update reflects live on the storefront."
       actions={
         <button type="button" className="adm-btn" onClick={openCreate}>
           + Add Product
