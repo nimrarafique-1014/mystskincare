@@ -12,6 +12,7 @@ import type {
   AdminUser,
   Category,
   OrderConfirmation,
+  OrderFilterSummary,
   OrderStatus,
   Product,
   StoreConfig,
@@ -358,15 +359,78 @@ export function deleteAdminCategory(id: string): Promise<{ ok: boolean }> {
   });
 }
 
-export function getAdminOrders(params?: {
+export interface AdminOrderFilterParams {
   status?: string;
+  pay?: string;
+  paid?: string;
+  city?: string;
+  from?: string;
+  to?: string;
+  fromIso?: string;
+  toIso?: string;
   q?: string;
-}): Promise<{ orders: OrderConfirmation[] }> {
+}
+
+function buildAdminOrdersQuery(params?: AdminOrderFilterParams): string {
   const qs = new URLSearchParams();
   if (params?.status && params.status !== "ALL") qs.set("status", params.status);
+  if (params?.pay && params.pay !== "ALL") qs.set("pay", params.pay);
+  if (params?.paid && params.paid !== "ALL") qs.set("paid", params.paid);
+  if (params?.city && params.city !== "ALL") qs.set("city", params.city);
+  if (params?.from) qs.set("from", params.from);
+  if (params?.to) qs.set("to", params.to);
+  if (params?.fromIso) qs.set("fromIso", params.fromIso);
+  if (params?.toIso) qs.set("toIso", params.toIso);
   if (params?.q) qs.set("q", params.q);
-  const suffix = qs.toString() ? `?${qs.toString()}` : "";
-  return apiRequest(`/api/admin/orders${suffix}`, { cache: "no-store" });
+  const str = qs.toString();
+  return str ? `?${str}` : "";
+}
+
+export function getAdminOrders(params?: AdminOrderFilterParams): Promise<{
+  orders: OrderConfirmation[];
+  cities: string[];
+  summary: OrderFilterSummary;
+}> {
+  return apiRequest(`/api/admin/orders${buildAdminOrdersQuery(params)}`, {
+    cache: "no-store",
+  });
+}
+
+export async function downloadAdminOrdersExcel(
+  params?: AdminOrderFilterParams
+): Promise<string> {
+  const res = await fetch(
+    `/api/admin/orders/export${buildAdminOrdersQuery(params)}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+  if (!res.ok) {
+    let message = `Export failed (${res.status})`;
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (data?.error) message = data.error;
+    } catch {
+      // ignore non-json body
+    }
+    throw new Error(message);
+  }
+
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = match?.[1] || "MYST-Orders.xlsx";
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  return filename;
 }
 
 export function updateAdminOrderStatus(

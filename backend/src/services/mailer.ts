@@ -87,6 +87,9 @@ function createTransporter() {
     host: process.env.SMTP_HOST?.trim(),
     port,
     secure,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 12000,
     auth:
       process.env.SMTP_USER && process.env.SMTP_PASS
         ? {

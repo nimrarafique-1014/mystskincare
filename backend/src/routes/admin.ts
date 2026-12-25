@@ -23,6 +23,14 @@ import {
   type EmailPreviewKind,
 } from "../services/mailer.js";
 import {
+  buildExportFilename,
+  buildOrdersExcelBuffer,
+  buildOrderWhereClause,
+  extractUniqueCities,
+  parseOrderFilters,
+  serializeAndSummarizeOrders,
+} from "../services/orderExport.js";
+import {
   isCloudinaryEnabled,
   uploadBufferToCloudinary,
 } from "../services/cloudinary.js";
@@ -600,30 +608,64 @@ adminRouter.delete("/categories/:id", async (req, res) => {
 
 adminRouter.get("/orders", async (req, res) => {
   try {
-    const status = typeof req.query.status === "string" ? req.query.status.toUpperCase() : "ALL";
-    const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+    const filters = parseOrderFilters(
+      req.query as Record<string, unknown>,
+      ALLOWED_ORDER_STATUSES
+    );
+    const where = buildOrderWhereClause(filters);
 
-    const orders = await prisma.order.findMany({
-      where: status !== "ALL" && ALLOWED_ORDER_STATUSES.has(status) ? { status } : undefined,
+    const [rows, cityRows] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        include: { items: true },
+      }),
+      prisma.order.findMany({
+        select: { city: true },
+        distinct: ["city"],
+      }),
+    ]);
+
+    const { orders, summary } = serializeAndSummarizeOrders(rows);
+    const cities = extractUniqueCities(cityRows);
+
+    res.json({ orders, cities, summary });
+  } catch (err) {
+    console.error("GET /admin/orders error:", err);
+    res.status(500).json({ error: "Failed to load orders" });
+  }
+});
+
+adminRouter.get("/orders/export", async (req, res) => {
+  try {
+    const filters = parseOrderFilters(
+      req.query as Record<string, unknown>,
+      ALLOWED_ORDER_STATUSES
+    );
+    const where = buildOrderWhereClause(filters);
+
+    const rows = await prisma.order.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       include: { items: true },
     });
 
-    let list = orders.map(serializeOrder);
-    if (q) {
-      list = list.filter(
-        (o) =>
-          o.orderNumber.toLowerCase().includes(q) ||
-          o.name.toLowerCase().includes(q) ||
-          o.email.toLowerCase().includes(q) ||
-          o.phone.toLowerCase().includes(q)
-      );
-    }
+    const { orders, summary } = serializeAndSummarizeOrders(rows);
+    const buffer = await buildOrdersExcelBuffer(orders, filters, summary);
+    const filename = buildExportFilename(filters);
 
-    res.json({ orders: list });
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${filename}"`
+    );
+    res.send(buffer);
   } catch (err) {
-    console.error("GET /admin/orders error:", err);
-    res.status(500).json({ error: "Failed to load orders" });
+    console.error("GET /admin/orders/export error:", err);
+    res.status(500).json({ error: "Failed to export orders Excel sheet" });
   }
 });
 

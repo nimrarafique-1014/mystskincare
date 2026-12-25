@@ -46,6 +46,16 @@
 .adm-panel-head h2{font-size:24px;font-weight:600;margin:0}
 
 .adm-filters{display:grid;grid-template-columns:2fr repeat(4,minmax(120px,1fr));gap:10px;margin-bottom:18px}
+.adm-order-filters{display:grid;grid-template-columns:1.8fr repeat(4,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+.adm-order-dates{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.adm-date-pair{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.adm-date-field{display:flex;flex-direction:column;gap:4px}
+.adm-date-field span{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:500}
+.adm-date-field .adm-input{width:auto;min-width:155px;padding:8px 11px;font-size:13px}
+.adm-presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.adm-summary-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:11px 14px;background:#faf8f4;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;font-size:13px;color:var(--mut)}
+.adm-summary-metrics{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.adm-summary-metrics strong{color:var(--ink);font-weight:600}
 .adm-input,.adm-select,.adm-textarea{width:100%;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:#faf8f4;font-size:13.5px;color:var(--ink);outline:0;transition:border-color .2s,background .2s}
 .adm-input:focus,.adm-select:focus,.adm-textarea:focus{border-color:var(--olive);background:#fff}
 
@@ -118,7 +128,7 @@
 
 @media(max-width:1040px){
   .adm-cards{grid-template-columns:repeat(2,1fr)}
-  .adm-filters{grid-template-columns:1fr 1fr}
+  .adm-filters,.adm-order-filters{grid-template-columns:1fr 1fr}
   .adm-two{grid-template-columns:1fr}
 }
 @media(max-width:860px){
@@ -133,5 +143,6 @@
 }
 @media(max-width:540px){
   .adm-cards{grid-template-columns:1fr}
-  .adm-filters{grid-template-columns:1fr}
+  .adm-filters,.adm-order-filters{grid-template-columns:1fr}
+  .adm-date-field,.adm-date-field .adm-input{width:100%}
 }

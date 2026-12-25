@@ -87,6 +87,9 @@ model Order {
 
   @@index([status])
   @@index([createdAt])
+  @@index([paymentMethod])
+  @@index([city])
+  @@index([email])
 }
 
 model OrderItem {

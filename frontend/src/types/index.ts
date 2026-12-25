@@ -85,6 +85,7 @@ export interface OrderConfirmation {
   zip?: string;
   notes?: string;
   pay: PaymentMethod;
+  isPaid?: boolean;
   receiptUrl?: string;
   hasReceipt?: boolean;
   senderBank?: string;
@@ -98,6 +99,17 @@ export interface OrderConfirmation {
   emailSent?: boolean;
   createdAt?: string;
   items?: OrderItemDetail[];
+}
+
+export interface OrderFilterSummary {
+  totalOrders: number;
+  totalAmount: number;
+  subtotalAmount: number;
+  shippingAmount: number;
+  paidCount: number;
+  unpaidCount: number;
+  codCount: number;
+  onlineCount: number;
 }
 
 export interface PaymentAccount {

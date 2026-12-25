@@ -199,6 +199,21 @@ export function serializeProduct(p: Product) {
   };
 }
 
+const PAID_ONLINE_STATUSES = new Set([
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+]);
+
+export function isOrderPaid(paymentMethod: string, status: string): boolean {
+  const pay = String(paymentMethod ?? "").toLowerCase();
+  const st = String(status ?? "").toUpperCase();
+  if (pay === "online") return PAID_ONLINE_STATUSES.has(st);
+  if (pay === "cod") return st === "DELIVERED";
+  return false;
+}
+
 export function serializeOrder(o: Order & { items: OrderItem[] }) {
   return {
     id: o.orderNumber,
@@ -212,6 +227,7 @@ export function serializeOrder(o: Order & { items: OrderItem[] }) {
     zip: o.zip,
     notes: o.notes,
     pay: o.paymentMethod,
+    isPaid: isOrderPaid(o.paymentMethod, o.status),
     receiptUrl: o.receiptUrl || undefined,
     senderBank: o.senderBank || undefined,
     senderTitle: o.senderTitle || undefined,

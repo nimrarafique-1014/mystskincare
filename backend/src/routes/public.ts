@@ -12,6 +12,7 @@ import {
   verifySessionToken,
 } from "../lib/auth.js";
 import { createRateLimiter } from "../lib/rateLimit.js";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import {
   getLiveStoreSettings,
@@ -97,6 +98,27 @@ function maskEmailAddress(email: string): string {
   if (!local || !domain) return "***";
   const prefix = local.slice(0, 2);
   return `${prefix}***@${domain}`;
+}
+
+class StockConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StockConflictError";
+  }
+}
+
+function generateOrderNumber(attempt: number): string {
+  if (attempt < 3) {
+    return `MYST-${crypto.randomInt(100000, 999999)}`;
+  }
+  const stamp = Date.now().toString(36).toUpperCase().slice(-5);
+  return `MYST-${stamp}${crypto.randomInt(100, 999)}`;
+}
+
+function isOrderNumberCollision(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = (err as { code?: unknown }).code;
+  return code === "P2002";
 }
 
 export const publicRouter = Router();
@@ -403,19 +425,21 @@ publicRouter.post("/orders", orderCreateLimiter, async (req, res) => {
       return;
     }
 
-    const cleanItems: { id: string; q: number }[] = itemsInput
-      .map((item: { id?: unknown; q?: unknown }) => ({
-        id: typeof item?.id === "string" ? item.id.trim() : "",
-        q: typeof item?.q === "number" ? Math.floor(item.q) : 0,
-      }))
-      .filter((item: { id: string; q: number }) => item.id && item.q > 0 && item.q <= 99);
+    const mergedItemsMap = new Map<string, number>();
+    for (const rawItem of itemsInput as { id?: unknown; q?: unknown }[]) {
+      const id = typeof rawItem?.id === "string" ? rawItem.id.trim() : "";
+      const q = typeof rawItem?.q === "number" ? Math.floor(rawItem.q) : 0;
+      if (!id || q <= 0 || q > 99) continue;
+      mergedItemsMap.set(id, Math.min(99, (mergedItemsMap.get(id) ?? 0) + q));
+    }
+    const cleanItems = Array.from(mergedItemsMap.entries()).map(([id, q]) => ({ id, q }));
 
     if (!cleanItems.length) {
       res.status(400).json({ error: "No valid items in your bag" });
       return;
     }
 
-    const productIds = [...new Set(cleanItems.map((i: { id: string }) => i.id))];
+    const productIds = cleanItems.map((i) => i.id);
     const dbProducts = await prisma.product.findMany({
       where: { id: { in: productIds }, category: { isActive: true } },
     });
@@ -466,50 +490,79 @@ publicRouter.post("/orders", orderCreateLimiter, async (req, res) => {
     subtotal = Number(subtotal.toFixed(2));
     const shipping = subtotal >= config.freeShippingThreshold ? 0 : config.shippingFee;
     const total = Number((subtotal + shipping).toFixed(2));
-    const orderNumber = `MYST-${crypto.randomInt(100000, 999999)}`;
 
-    const created = await prisma.$transaction(async (tx) => {
-      for (const line of orderLines) {
-        const current = await tx.product.findUnique({ where: { id: line.productId } });
-        if (!current) continue;
-        const nextStock = Math.max(0, current.stockCount - line.quantity);
-        await tx.product.update({
-          where: { id: line.productId },
-          data: {
-            stockCount: nextStock,
-            inStock: nextStock > 0,
-          },
+    let created: Prisma.OrderGetPayload<{ include: { items: true } }> | null = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const orderNumber = generateOrderNumber(attempt);
+      try {
+        created = await prisma.$transaction(async (tx) => {
+          for (const line of orderLines) {
+            const dec = await tx.product.updateMany({
+              where: {
+                id: line.productId,
+                inStock: true,
+                stockCount: { gte: line.quantity },
+              },
+              data: { stockCount: { decrement: line.quantity } },
+            });
+            if (dec.count !== 1) {
+              const latest = await tx.product.findUnique({ where: { id: line.productId } });
+              const msg =
+                !latest || !latest.inStock || latest.stockCount <= 0
+                  ? `${line.productName} is currently out of stock`
+                  : `Only ${latest.stockCount} left in stock for ${line.productName}`;
+              throw new StockConflictError(msg);
+            }
+            await tx.product.updateMany({
+              where: { id: line.productId, stockCount: { lte: 0 }, inStock: true },
+              data: { inStock: false, stockCount: 0 },
+            });
+          }
+
+          return tx.order.create({
+            data: {
+              orderNumber,
+              customerName: name,
+              email,
+              phone,
+              address,
+              city,
+              zip,
+              notes,
+              paymentMethod: pay,
+              receiptUrl,
+              senderBank: pay === "online" ? senderBank : "",
+              senderTitle: pay === "online" ? senderTitle : "",
+              senderAccount: pay === "online" ? senderAccount : "",
+              transactionId: pay === "online" ? transactionId : "",
+              status: "PENDING",
+              subtotal,
+              shipping,
+              total,
+              emailSent: false,
+              items: {
+                create: orderLines,
+              },
+            },
+            include: { items: true },
+          });
         });
+        break;
+      } catch (txErr) {
+        if (txErr instanceof StockConflictError) {
+          res.status(409).json({ error: txErr.message });
+          return;
+        }
+        if (isOrderNumberCollision(txErr) && attempt < 4) {
+          continue;
+        }
+        throw txErr;
       }
+    }
 
-      return tx.order.create({
-        data: {
-          orderNumber,
-          customerName: name,
-          email,
-          phone,
-          address,
-          city,
-          zip,
-          notes,
-          paymentMethod: pay,
-          receiptUrl,
-          senderBank: pay === "online" ? senderBank : "",
-          senderTitle: pay === "online" ? senderTitle : "",
-          senderAccount: pay === "online" ? senderAccount : "",
-          transactionId: pay === "online" ? transactionId : "",
-          status: "PENDING",
-          subtotal,
-          shipping,
-          total,
-          emailSent: false,
-          items: {
-            create: orderLines,
-          },
-        },
-        include: { items: true },
-      });
-    });
+    if (!created) {
+      throw new Error("Failed to allocate unique order number");
+    }
 
     // Email service: skipped cleanly while SMTP_ENABLED="false"; non-blocking if SMTP fails
     try {
